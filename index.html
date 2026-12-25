@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Puzzle</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: #0b0b0b;
+    display: flex; align-items: center; justify-content: center;
+    font-family: system-ui, sans-serif;
+    user-select: none;
+    overflow: hidden;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 130px);
+    grid-template-rows: repeat(4, 130px);
+    gap: 2px;
+    background: #1c1c1c;
+    padding: 2px;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+  .tile {
+    width: 130px; height: 130px;
+    background-repeat: no-repeat;
+    background-size: 520px 520px;
+    cursor: pointer;
+    transition: transform .1s, filter .1s, outline .1s;
+    border-radius: 2px;
+  }
+  .tile:hover { transform: scale(.96); filter: brightness(1.1); }
+  .tile.sel { outline: 3px solid #4ade80; outline-offset: -3px; }
+  .board.done .tile { cursor: default; }
+  .board.done .tile:hover { transform: none; filter: none; }
+</style>
+</head>
+<body>
+
+<div class="board" id="board"></div>
+
+<script>
+const IMG = "123123.jpeg";
+const N = 4;
+const SIZE = 130;
+const TOTAL = N * N;
+
+const board = document.getElementById("board");
+let order = [];
+let selected = null;
+let solved = false;
+
+function build() {
+  board.innerHTML = "";
+  board.classList.remove("done");
+  solved = false;
+  selected = null;
+
+  order = [...Array(TOTAL).keys()];
+  shuffle();
+
+  for (let pos = 0; pos < TOTAL; pos++) {
+    const t = document.createElement("div");
+    t.className = "tile";
+    t.addEventListener("click", () => onClick(pos));
+    board.appendChild(t);
+  }
+  render();
+}
+
+function shuffle() {
+  do {
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+  } while (isSolved() || tooManyCorrect());
+}
+
+function tooManyCorrect() {
+  let c = 0;
+  for (let i = 0; i < TOTAL; i++) if (order[i] === i) c++;
+  return c > 2;
+}
+
+function isSolved() {
+  return order.every((v, i) => v === i);
+}
+
+function render() {
+  const tiles = board.children;
+  for (let pos = 0; pos < TOTAL; pos++) {
+    const piece = order[pos];
+    const row = Math.floor(piece / N);
+    const col = piece % N;
+    const t = tiles[pos];
+    t.style.backgroundImage = `url("${IMG}")`;
+    t.style.backgroundPosition = `-${col * SIZE}px -${row * SIZE}px`;
+    t.classList.toggle("sel", pos === selected);
+  }
+}
+
+function onClick(pos) {
+  if (solved) return;
+
+  if (selected === null) {
+    selected = pos;
+    render();
+    return;
+  }
+  if (selected === pos) {
+    selected = null;
+    render();
+    return;
+  }
+
+  [order[selected], order[pos]] = [order[pos], order[selected]];
+  selected = null;
+  render();
+
+  if (isSolved()) {
+    solved = true;
+    board.classList.add("done");
+  }
+}
+
+build();
+</script>
+</body>
+</html>
